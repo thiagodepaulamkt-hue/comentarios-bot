@@ -1,0 +1,14 @@
+{
+  "name": "comentarios-bot",
+  "version": "1.0.0",
+  "description": "Robô que responde comentários do Instagram e do Facebook por palavra-chave, com resposta no comentário e DM com o link da página de vendas",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/regras.test.js test/fluxo.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "modoTeste": true,
+  "meta": {
+    "appId": "",
+    "appSecret": "",
+    "versaoApi": "v23.0"
+  },
+  "contas": {},
+  "regras": [
+    {
+      "id": "preco",
+      "nome": "Preço",
+      "ativo": true,
+      "palavras": ["preço", "valor", "quanto", "quanto custa"],
+      "respostasComentario": [
+        "Oi {nome}! Te mandei os detalhes no direct 💌",
+        "{nome}, acabei de te chamar no privado com todas as informações!",
+        "Mandei no seu direct, {nome}! Dá uma olhadinha 😉"
+      ],
+      "respostasDM": [
+        "Oi {nome}! Vi seu comentário e separei aqui pra você. Todas as informações e o valor atualizado estão nesta página: {link}",
+        "Olá {nome}, tudo bem? Aqui está o link com o preço e as condições de hoje:",
+        "Oi {nome}! Obrigado pelo interesse 🙏 Confira os detalhes aqui:"
+      ]
+    },
+    {
+      "id": "quero",
+      "nome": "Quero",
+      "ativo": true,
+      "palavras": ["quero", "eu quero", "link", "como compro", "onde compro"],
+      "respostasComentario": [
+        "Te enviei o link no direct, {nome}! 🙌",
+        "Chamei você no privado, {nome}!",
+        "{nome}, olha seu direct 📩"
+      ],
+      "respostasDM": [
+        "Oi {nome}! Aqui está o link que você pediu:",
+        "Prontinho, {nome}! É só acessar por aqui:",
+        "Oi {nome}, que bom que gostou! Garanta o seu neste link:"
+      ]
+    }
+  ],
+  "verificarACadaMinutos": 3,
+  "postsVerificados": 15,
+  "incluirAnunciosFacebook": true,
+  "intervaloEntreRespostasSegundos": [20, 50],
+  "maxRespostasPorHoraPorConta": 40,
+  "dmMesmaPessoaHoras": 24,
+  "fusoHorario": "America/Sao_Paulo"
+}

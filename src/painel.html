@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b4fd8">
+<title>Robô de Comentários</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<style>
+  :root {
+    --bg: #f4f5f8; --card: #fff; --txt: #1c1f2a; --sub: #5e6475; --linha: #e1e4ec;
+    --cor: #3b4fd8; --cor-claro: #e7eafd; --verde: #1f7a4d; --verde-claro: #e3f3ea;
+    --vermelho: #c0392b; --vermelho-claro: #fbeae8; --amarelo: #8a6100; --amarelo-claro: #fff4d6; --raio: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111318; --card: #1a1d25; --txt: #e8eaf0; --sub: #9aa0b0; --linha: #2b2f3b;
+      --cor: #7d8cff; --cor-claro: #232a52; --verde: #3fb07a; --verde-claro: #183326;
+      --vermelho: #ef6b5d; --vermelho-claro: #3a1e1b; --amarelo: #e6b84a; --amarelo-claro: #352c14; }
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--txt); padding-bottom: 96px; }
+  header { position: sticky; top: 0; z-index: 5; background: #3b4fd8; color: #fff; padding: 14px 16px 0; }
+  header h1 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  header h1 .ponto { width: 10px; height: 10px; border-radius: 50%; background: #ccc; margin-left: auto; }
+  header h1 .ponto.on { background: #7dffb5; box-shadow: 0 0 0 3px rgba(125,255,181,.25); }
+  nav { display: flex; flex-wrap: wrap; gap: 0 2px; }
+  nav button { flex: 1 0 auto; background: none; border: 0; color: rgba(255,255,255,.75); font: inherit; font-size: 14px; padding: 8px 10px 10px; border-bottom: 3px solid transparent; }
+  nav button.ativo { color: #fff; border-bottom-color: #fff; font-weight: 600; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px; }
+  section { display: none; } section.ativo { display: block; }
+  .card { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--sub); }
+  .card p { margin: 6px 0; }
+  .sub { color: var(--sub); font-size: 14px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  .ajuda { font-weight: 400; color: var(--sub); font-size: 13px; display: block; margin-top: 2px; }
+  input, select, textarea { width: 100%; min-width: 0; max-width: 100%; font: inherit; padding: 11px 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--bg); color: var(--txt); }
+  textarea { min-height: 130px; resize: vertical; font-size: 14px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor); outline-offset: 1px; }
+  .linha2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .grade4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .grade4 button.btn { margin-top: 0; padding: 12px 4px; }
+  .check { display: flex; align-items: center; gap: 10px; font-weight: 400; margin: 10px 0; }
+  .check input { width: 22px; height: 22px; flex: none; accent-color: var(--cor); }
+  button.btn { display: block; width: 100%; font: inherit; font-weight: 600; padding: 13px; border-radius: 12px; border: 1px solid var(--linha); background: var(--card); color: var(--txt); margin-top: 8px; }
+  button.btn.primario { background: var(--cor); color: #fff; border-color: var(--cor); }
+  button.btn.perigo { color: var(--vermelho); }
+  button.btn.pequeno { display: inline-block; width: auto; padding: 7px 12px; font-size: 14px; margin-top: 0; }
+  button.btn:disabled { opacity: .55; }
+  .salvar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--linha); display: none; z-index: 6; }
+  .salvar.mostrar { display: block; }
+  .salvar button { max-width: 612px; margin: 0 auto; }
+  .alerta { background: var(--amarelo-claro); color: var(--amarelo); border-radius: 10px; padding: 10px 12px; margin: 6px 0; font-size: 14px; }
+  .alerta.erro { background: var(--vermelho-claro); color: var(--vermelho); }
+  .teste { background: var(--amarelo-claro); color: var(--amarelo); border: 1px solid currentColor; }
+  .teste strong { display: block; font-size: 16px; }
+  .estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .estado strong { font-size: 20px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .pill.ok { background: var(--verde-claro); color: var(--verde); }
+  .pill.nao { background: var(--vermelho-claro); color: var(--vermelho); }
+  .pill.cinza { background: var(--bg); color: var(--sub); }
+  .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; }
+  .numeros div { background: var(--bg); border-radius: 12px; padding: 12px 6px; font-size: 13px; color: var(--sub); }
+  .numeros b { display: block; font-size: 26px; color: var(--txt); font-variant-numeric: tabular-nums; }
+  ul.lista { list-style: none; margin: 0; padding: 0; }
+  ul.lista li { padding: 10px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
+  ul.lista li:last-child { border-bottom: 0; }
+  .topo { display: flex; justify-content: space-between; gap: 8px; color: var(--sub); font-size: 13px; }
+  .bolha { background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-top: 6px; white-space: pre-wrap; word-break: break-word; }
+  .bolha.dm { background: var(--cor-claro); }
+  .bolha small { display: block; color: var(--sub); font-size: 12px; margin-bottom: 2px; }
+  .conta { border: 1px solid var(--linha); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .conta .nome { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .conta .nome span.rede { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; color: #fff; }
+  .rede.instagram { background: #c13584; } .rede.facebook { background: #1877f2; }
+  .regra { border: 1px solid var(--linha); border-radius: 12px; padding: 12px; margin-top: 12px; }
+  .regra .cab { display: flex; gap: 8px; align-items: center; }
+  .regra .cab input[type=text] { font-weight: 600; }
+  .regra .cab .ordem { display: flex; gap: 4px; }
+  .regra.desligada { opacity: .6; }
+  .logs { font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; background: #0d0f14; color: #c9d1ff; border-radius: 10px; padding: 10px; height: 55vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1c1f2a; color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px; max-width: 92vw; z-index: 9; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.mostrar { opacity: 1; }
+  .toast.erro { background: var(--vermelho); }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--cor); margin-top: 10px; }
+  details ol, details ul { padding-left: 20px; font-size: 14px; color: var(--sub); }
+  details li { margin: 6px 0; }
+  code { font-size: 13px; background: var(--bg); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+  .senha { position: relative; } .senha button { position: absolute; right: 6px; top: 6px; bottom: 6px; border: 0; background: none; color: var(--cor); font: inherit; font-size: 13px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 Robô de Comentários <span class="ponto" id="ponto" title="painel conectado"></span></h1>
+  <nav>
+    <button data-aba="inicio" class="ativo">Início</button>
+    <button data-aba="respostas">Respostas</button>
+    <button data-aba="contas">Contas</button>
+    <button data-aba="registro">Registro</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============================================================ INÍCIO -->
+<section id="inicio" class="ativo">
+  <div class="card teste" id="cardTeste" hidden>
+    <strong>🧪 Modo teste ligado</strong>
+    <p>Nada é enviado de verdade. O robô só mostra no histórico o que responderia. Quando estiver tudo certo, desligue.</p>
+    <button class="btn primario" id="btnTesteOff">Desligar modo teste e responder de verdade</button>
+  </div>
+
+  <div class="card">
+    <div class="estado">
+      <div><span class="sub">Situação</span><br><strong id="situacao">...</strong></div>
+      <span class="pill" id="pillSituacao">...</span>
+    </div>
+    <p class="sub" id="varredura"></p>
+    <div id="avisosContas"></div>
+    <div class="linha2">
+      <button class="btn" id="btnPausar">Pausar</button>
+      <button class="btn" id="btnVerificar">Verificar agora</button>
+    </div>
+    <button class="btn" id="btnTesteOn" hidden>Ligar modo teste</button>
+  </div>
+
+  <div class="card">
+    <h2>Hoje</h2>
+    <div class="numeros">
+      <div><b id="nResp">0</b>respostas</div>
+      <div><b id="nDms">0</b>DMs</div>
+      <div><b id="nFila">0</b>na fila</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Recuperar comentários perdidos</h2>
+    <p class="sub">Relê os comentários do período nas contas ligadas e responde os que ficaram sem resposta. Quem já foi respondido (pelo robô ou por você) fica de fora.</p>
+    <div class="grade4">
+      <button class="btn" data-recuperar="24">24h</button>
+      <button class="btn" data-recuperar="48">48h</button>
+      <button class="btn" data-recuperar="72">72h</button>
+      <button class="btn" data-recuperar="168">7 dias</button>
+    </div>
+    <p class="sub">A Meta só deixa mandar DM até 7 dias depois do comentário. Depois disso, o robô só responde no comentário.</p>
+  </div>
+
+  <div class="card">
+    <h2>Fila <span class="sub" id="filaInfo"></span></h2>
+    <ul class="lista" id="fila"></ul>
+    <button class="btn perigo" id="btnLimparFila" hidden>Limpar fila (não responder esses)</button>
+  </div>
+
+  <div class="card">
+    <h2>Últimas respostas</h2>
+    <ul class="lista" id="historico"></ul>
+  </div>
+</section>
+
+<!-- ============================================================ RESPOSTAS -->
+<section id="respostas">
+  <div class="card">
+    <h2>Palavras-chave e mensagens</h2>
+    <p class="sub">Quando um comentário tem uma das palavras, o robô responde no comentário e manda uma DM. Cada vez ele sorteia uma das mensagens, sem repetir a última.</p>
+    <ul class="sub" style="padding-left:18px;margin:8px 0">
+      <li><b>Uma mensagem por bloco</b>: deixe uma <b>linha em branco</b> entre uma mensagem e outra.</li>
+      <li><code>{nome}</code> vira o nome da pessoa (no Instagram, o @ dela sem o @).</li>
+      <li><code>{link}</code> vira o link da conta. Se a DM não tiver <code>{link}</code>, o link vai no final dela.</li>
+      <li>Vale a primeira palavra-chave da lista que aparecer no comentário. Use as setas para mudar a ordem.</li>
+      <li>Acento e maiúscula não importam ("preco" pega "Preço").</li>
+    </ul>
+    <div id="regras"></div>
+    <button class="btn" id="btnNovaRegra">+ Adicionar palavra-chave</button>
+  </div>
+
+  <div class="card">
+    <h2>Testar um comentário</h2>
+    <label for="simConta">Conta</label>
+    <select id="simConta"></select>
+    <label for="simTexto">Comentário de exemplo</label>
+    <input id="simTexto" placeholder="ex.: Qual o preço?">
+    <button class="btn" id="btnSimular">Ver o que o robô responderia</button>
+    <div id="simResultado"></div>
+    <p class="sub">Usa as mensagens salvas. Salve antes de testar o que acabou de mudar.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ritmo</h2>
+    <label for="cfgVerificar">Verificar comentários a cada (minutos)</label>
+    <input id="cfgVerificar" type="number" min="1" max="60" data-cfg="verificarACadaMinutos">
+    <label for="cfgPosts">Quantos posts recentes olhar por conta<span class="ajuda">Comentários em posts mais antigos que esses ficam de fora.</span></label>
+    <input id="cfgPosts" type="number" min="1" max="50" data-cfg="postsVerificados">
+    <label>Pausa entre uma resposta e outra (segundos)<span class="ajuda">Um tempo aleatório entre o mínimo e o máximo, para parecer gente.</span></label>
+    <div class="linha2">
+      <input type="number" min="5" id="cfgPausaMin" aria-label="mínimo">
+      <input type="number" min="5" id="cfgPausaMax" aria-label="máximo">
+    </div>
+    <label for="cfgMaxHora">Máximo de respostas por hora em cada conta</label>
+    <input id="cfgMaxHora" type="number" min="1" max="200" data-cfg="maxRespostasPorHoraPorConta">
+    <label for="cfgDmPessoa">Não mandar outra DM para a mesma pessoa por (horas)<span class="ajuda">Se ela comentar de novo nesse tempo, só recebe a resposta no comentário. 0 = sempre mandar.</span></label>
+    <input id="cfgDmPessoa" type="number" min="0" data-cfg="dmMesmaPessoaHoras">
+    <label class="check"><input type="checkbox" data-cfg="incluirAnunciosFacebook"> Olhar também os comentários dos anúncios do Facebook</label>
+  </div>
+</section>
+
+<!-- ============================================================ CONTAS -->
+<section id="contas">
+  <div class="card">
+    <h2>Suas contas</h2>
+    <p class="sub" id="contasVazio">Nenhuma conta conectada ainda. Siga o passo a passo abaixo.</p>
+    <div id="listaContas"></div>
+    <p class="sub">Ao ligar uma conta, ela passa a responder os comentários que chegarem dali pra frente. Para os de antes, use <b>Recuperar</b> no Início.</p>
+  </div>
+
+  <div class="card">
+    <h2>Conectar à Meta</h2>
+    <label for="appId">ID do app</label>
+    <input id="appId" data-cfg="meta.appId" inputmode="numeric" autocomplete="off">
+    <label for="appSecret">Chave secreta do app</label>
+    <div class="senha"><input id="appSecret" type="password" data-cfg="meta.appSecret" autocomplete="off"><button type="button" data-ver="appSecret">ver</button></div>
+    <p class="sub">Salve o ID e a chave antes de conectar. Com eles o acesso não vence.</p>
+    <label for="token">Token do Explorador da Graph API</label>
+    <textarea id="token" style="min-height:80px" placeholder="EAA..." autocomplete="off"></textarea>
+    <button class="btn primario" id="btnConectar">Conectar contas</button>
+    <details>
+      <summary>Passo a passo (faça uma vez só, no computador)</summary>
+      <ol>
+        <li>Os 3 Instagrams precisam ser <b>conta Profissional</b> (Empresa ou Criador) e cada um ligado à sua página do Facebook (no Instagram: Configurações → Central de Contas, ou na página: Configurações → Contas vinculadas).</li>
+        <li>Em cada Instagram: <b>Configurações → Mensagens e respostas aos stories → Ferramentas conectadas → Permitir acesso às mensagens</b> (ligado).</li>
+        <li>Entre em <code>developers.facebook.com</code> → <b>Meus apps → Criar app</b>. Escolha o tipo <b>Empresa</b> (Business) e ligue ao seu portfólio empresarial.</li>
+        <li>No painel do app, adicione os produtos/casos de uso <b>Messenger</b> e <b>Instagram</b> (API do Instagram com login do Facebook).</li>
+        <li>Em <b>Configurações do app → Básico</b> copie o <b>ID do app</b> e a <b>Chave secreta</b> e cole aqui em cima. Salve.</li>
+        <li>Abra <code>developers.facebook.com/tools/explorer</code>, escolha o seu app, clique em <b>Gerar token de acesso</b> e marque estas permissões:<br>
+          <code>pages_show_list, pages_read_engagement, pages_read_user_content, pages_manage_engagement, pages_messaging, pages_manage_metadata, instagram_basic, instagram_manage_comments, instagram_manage_messages, business_management</code></li>
+        <li>Na janela do Facebook, escolha as <b>3 páginas</b> e os <b>3 Instagrams</b>. Copie o token e cole aqui → <b>Conectar contas</b>.</li>
+        <li>Para responder <b>qualquer pessoa</b> (e não só quem é administrador do app), o app precisa da <b>Análise do app</b> da Meta com <b>acesso avançado</b> a essas permissões, a <b>verificação da empresa</b> e o app em modo <b>Ativo</b>. Enquanto isso não sai, teste comentando com uma conta que seja admin ou testador do app.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ REGISTRO -->
+<section id="registro">
+  <div class="card">
+    <h2>Registro</h2>
+    <div class="logs" id="logs"></div>
+  </div>
+  <div class="card">
+    <h2>Robô</h2>
+    <button class="btn" id="btnAtualizar">Atualizar robô</button>
+    <p class="sub">Baixa a versão nova e reinicia sozinho. As contas, as mensagens e o histórico ficam.</p>
+  </div>
+</section>
+</main>
+
+<div class="salvar" id="barraSalvar"><button class="btn primario" id="btnSalvar">Salvar alterações</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s)
+const $$ = (s) => [...document.querySelectorAll(s)]
+let config = null
+let resumo = null
+let alterado = false
+let assinaturaContas = ''
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const quando = (ms) => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const msgsParaTexto = (l) => (l || []).join('\n\n')
+const textoParaMsgs = (t) => t.split(/\n[ \t]*\n/).map((s) => s.trim()).filter(Boolean)
+
+function toast(msg, erro) {
+  const t = $('#toast')
+  t.textContent = msg
+  t.className = 'toast mostrar' + (erro ? ' erro' : '')
+  clearTimeout(toast.t)
+  toast.t = setTimeout(() => { t.className = 'toast' }, erro ? 6000 : 3000)
+}
+
+async function chamar(url, corpo) {
+  const r = await fetch(url, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : {})
+  const dados = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(dados.erro || 'Erro ' + r.status)
+  return dados
+}
+
+async function acao(nome, extra = {}, botao) {
+  if (botao) botao.disabled = true
+  try {
+    const r = await chamar('/api/acao', { acao: nome, ...extra })
+    if (r.msg) toast(r.msg)
+    await atualizarResumo()
+    return r
+  } catch (e) {
+    toast(e.message, true)
+  } finally {
+    if (botao) botao.disabled = false
+  }
+}
+
+function marcar(v) { alterado = v; $('#barraSalvar').classList.toggle('mostrar', v) }
+
+// ------------------------------------------------------------ abas
+$$('nav button').forEach((b) => b.addEventListener('click', () => {
+  $$('nav button').forEach((x) => x.classList.toggle('ativo', x === b))
+  $$('section').forEach((s) => s.classList.toggle('ativo', s.id === b.dataset.aba))
+  window.scrollTo(0, 0)
+  if (b.dataset.aba === 'registro') rolarLogs()
+}))
+
+// ------------------------------------------------------------ campos simples da config
+const ler = (o, c) => c.split('.').reduce((a, k) => a?.[k], o)
+function gravar(o, c, v) { const ks = c.split('.'); const u = ks.pop(); let a = o; for (const k of ks) a = a[k] ??= {}; a[u] = v }
+
+function preencherCampos() {
+  $$('[data-cfg]').forEach((el) => {
+    const v = ler(config, el.dataset.cfg)
+    if (el.type === 'checkbox') el.checked = v ?? true
+    else el.value = v ?? ''
+  })
+  const [a, b] = config.intervaloEntreRespostasSegundos || [20, 50]
+  $('#cfgPausaMin').value = a
+  $('#cfgPausaMax').value = b
+}
+
+document.addEventListener('input', (ev) => {
+  const el = ev.target
+  if (el.dataset?.cfg) {
+    gravar(config, el.dataset.cfg, el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value)
+    marcar(true)
+  }
+  if (el.id === 'cfgPausaMin' || el.id === 'cfgPausaMax') {
+    config.intervaloEntreRespostasSegundos = [Number($('#cfgPausaMin').value), Number($('#cfgPausaMax').value)]
+    marcar(true)
+  }
+})
+
+$$('[data-ver]').forEach((b) => b.addEventListener('click', () => {
+  const i = document.getElementById(b.dataset.ver)
+  i.type = i.type === 'password' ? 'text' : 'password'
+  b.textContent = i.type === 'password' ? 'ver' : 'esconder'
+}))
+
+// ------------------------------------------------------------ palavras-chave
+function desenharRegras() {
+  const caixa = $('#regras')
+  caixa.innerHTML = ''
+  config.regras ||= []
+  config.regras.forEach((r, i) => {
+    const d = document.createElement('div')
+    d.className = 'regra' + (r.ativo === false ? ' desligada' : '')
+    d.innerHTML = `
+      <div class="cab">
+        <input type="text" data-campo="nome" value="${esc(r.nome)}" aria-label="nome">
+        <div class="ordem">
+          <button class="btn pequeno" data-mover="-1" ${i === 0 ? 'disabled' : ''} aria-label="subir">↑</button>
+          <button class="btn pequeno" data-mover="1" ${i === config.regras.length - 1 ? 'disabled' : ''} aria-label="descer">↓</button>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" data-campo="ativo" ${r.ativo === false ? '' : 'checked'}> Ligada</label>
+      <label>Palavras-chave<span class="ajuda">Separe por vírgula. Ex.: preço, valor, quanto custa</span></label>
+      <input type="text" data-campo="palavras" value="${esc((r.palavras || []).join(', '))}">
+      <label>Respostas no comentário (${(r.respostasComentario || []).length})<span class="ajuda">Uma linha em branco entre cada mensagem.</span></label>
+      <textarea data-campo="respostasComentario">${esc(msgsParaTexto(r.respostasComentario))}</textarea>
+      <label>Mensagens da DM (${(r.respostasDM || []).length})<span class="ajuda">O link da conta vai junto em toda DM.</span></label>
+      <textarea data-campo="respostasDM">${esc(msgsParaTexto(r.respostasDM))}</textarea>
+      <button class="btn perigo" data-apagar>Apagar esta palavra-chave</button>`
+    d.addEventListener('input', (ev) => {
+      const campo = ev.target.dataset.campo
+      if (!campo) return
+      if (campo === 'ativo') { r.ativo = ev.target.checked; d.classList.toggle('desligada', !r.ativo) }
+      else if (campo === 'palavras') r.palavras = ev.target.value.split(',').map((s) => s.trim()).filter(Boolean)
+      else if (campo === 'nome') r.nome = ev.target.value
+      else r[campo] = textoParaMsgs(ev.target.value)
+      marcar(true)
+    })
+    d.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
+      const j = i + Number(b.dataset.mover)
+      ;[config.regras[i], config.regras[j]] = [config.regras[j], config.regras[i]]
+      desenharRegras(); marcar(true)
+    }))
+    d.querySelector('[data-apagar]').addEventListener('click', () => {
+      if (!confirm(`Apagar "${r.nome}"?`)) return
+      config.regras.splice(i, 1)
+      desenharRegras(); marcar(true)
+    })
+    caixa.appendChild(d)
+  })
+}
+
+$('#btnNovaRegra').addEventListener('click', () => {
+  config.regras.push({ nome: 'Nova palavra-chave', ativo: true, palavras: [], respostasComentario: [], respostasDM: [] })
+  desenharRegras(); marcar(true)
+  $('#regras').lastElementChild.scrollIntoView({ behavior: 'smooth' })
+})
+
+// ------------------------------------------------------------ contas
+function desenharContas() {
+  const contas = resumo?.contas || []
+  assinaturaContas = contas.map((c) => c.chave).join()
+  $('#contasVazio').hidden = contas.length > 0
+  const caixa = $('#listaContas')
+  caixa.innerHTML = ''
+  config.contas ||= {}
+  for (const c of contas) {
+    const cc = (config.contas[c.chave] ||= { nome: c.nome, ativo: false, link: '' })
+    const d = document.createElement('div')
+    d.className = 'conta'
+    d.innerHTML = `
+      <div class="nome"><span class="rede ${c.plataforma}">${c.plataforma === 'instagram' ? 'Instagram' : 'Facebook'}</span> ${esc(c.nome)}</div>
+      <label class="check"><input type="checkbox" data-c="ativo" ${cc.ativo ? 'checked' : ''}> Responder os comentários desta conta</label>
+      <label>Link da página de vendas<span class="ajuda">Vai em toda DM desta conta.</span></label>
+      <input type="url" data-c="link" value="${esc(cc.link)}" placeholder="https://...">`
+    d.addEventListener('input', (ev) => {
+      const campo = ev.target.dataset.c
+      if (!campo) return
+      cc[campo] = campo === 'ativo' ? ev.target.checked : ev.target.value.trim()
+      cc.nome = c.nome
+      marcar(true)
+    })
+    caixa.appendChild(d)
+  }
+  const sel = $('#simConta')
+  const atual = sel.value
+  sel.innerHTML = contas.length
+    ? contas.map((c) => `<option value="${esc(c.chave)}">${c.plataforma === 'instagram' ? 'Instagram' : 'Facebook'} · ${esc(c.nome)}</option>`).join('')
+    : '<option value="">(nenhuma conta conectada)</option>'
+  if (atual) sel.value = atual
+}
+
+$('#btnConectar').addEventListener('click', async (ev) => {
+  if (alterado) return toast('Salve as alterações antes de conectar', true)
+  const token = $('#token').value.trim()
+  if (!token) return toast('Cole o token do Explorador da Graph API', true)
+  const r = await acao('conectar', { token }, ev.target)
+  if (r) {
+    $('#token').value = ''
+    config = await chamar('/api/config')
+    desenharContas()
+  }
+})
+
+// ------------------------------------------------------------ início
+function desenharResumo() {
+  const r = resumo
+  $('#cardTeste').hidden = !r.modoTeste
+  $('#btnTesteOn').hidden = r.modoTeste
+  const ligadas = r.contas.filter((c) => c.ativo)
+  let sit = 'Respondendo', pill = ['ok', `${ligadas.length} conta(s) ligada(s)`]
+  if (!r.contas.length) { sit = 'Falta conectar'; pill = ['nao', 'veja a aba Contas'] }
+  else if (!ligadas.length) { sit = 'Nenhuma conta ligada'; pill = ['nao', 'veja a aba Contas'] }
+  else if (r.pausado) { sit = 'Pausado'; pill = ['nao', 'pausado'] }
+  else if (r.modoTeste) { sit = 'Simulando'; pill = ['cinza', 'modo teste'] }
+  $('#situacao').textContent = sit
+  $('#pillSituacao').className = 'pill ' + pill[0]
+  $('#pillSituacao').textContent = pill[1]
+  $('#btnPausar').textContent = r.pausado ? 'Voltar a responder' : 'Pausar'
+  $('#varredura').textContent = r.varrendo || (r.ultimaVarredura
+    ? `Última verificação: ${quando(r.ultimaVarredura)}. Próxima: ${r.proximaVarredura > Date.now() ? 'em ' + Math.max(1, Math.round((r.proximaVarredura - Date.now()) / 60000)) + ' min' : 'agora'}.`
+    : '')
+  $('#avisosContas').innerHTML = r.contas.filter((c) => c.ativo && (c.aviso || c.pausadaAte)).map((c) =>
+    `<div class="alerta ${c.aviso.includes('venceu') ? 'erro' : ''}"><b>${esc(c.nome)}</b>: ${esc(c.aviso || 'pausada')}${c.pausadaAte ? ` (volta às ${new Date(c.pausadaAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})` : ''}</div>`).join('')
+  $('#nResp').textContent = r.modoTeste ? r.hoje.testes : r.hoje.respostas
+  $('#nResp').nextSibling.textContent = r.modoTeste ? 'simuladas' : 'respostas'
+  $('#nDms').textContent = r.modoTeste ? r.hoje.testes : r.hoje.dms
+  $('#nFila').textContent = r.fila
+  $('#filaInfo').textContent = r.fila ? `(${r.fila})` : ''
+  $('#btnLimparFila').hidden = !r.fila
+  $('#fila').innerHTML = r.filaItens.length
+    ? r.filaItens.map((i) => `<li><div class="topo"><span>${esc(i.conta)} · ${esc(i.nome || 'alguém')}</span><span>${i.origem} · ${quando(i.criado)}</span></div><div class="bolha">${esc(i.texto)}</div></li>`).join('')
+      + (r.fila > r.filaItens.length ? `<li class="sub">e mais ${r.fila - r.filaItens.length}...</li>` : '')
+    : '<li class="sub">Vazia. Tudo respondido.</li>'
+  $('#historico').innerHTML = r.historico.length
+    ? r.historico.map((h) => `<li>
+        <div class="topo"><span>${h.teste ? '🧪 ' : ''}${esc(h.conta)} · ${esc(h.nome || 'alguém')} · ${esc(h.regra)}</span><span>${quando(h.quando)}</span></div>
+        <div class="bolha"><small>Comentário${h.origem === 'recuperado' ? ' (recuperado)' : ''}${h.post ? ` · <a href="${esc(h.post)}" target="_blank" rel="noopener">ver post</a>` : ''}</small>${esc(h.comentario)}</div>
+        <div class="bolha"><small>${h.respondeu ? (h.teste ? 'Responderia' : 'Resposta') : 'Resposta não enviada'}</small>${esc(h.resposta)}</div>
+        <div class="bolha dm"><small>${h.dmEnviada ? (h.teste ? 'DM que mandaria' : 'DM') : 'DM não enviada'}</small>${esc(h.dm)}</div>
+      </li>`).join('')
+    : '<li class="sub">Nada ainda.</li>'
+  const logs = $('#logs')
+  const noFim = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 40
+  logs.textContent = r.logs.join('\n')
+  if (noFim) rolarLogs()
+}
+function rolarLogs() { const l = $('#logs'); l.scrollTop = l.scrollHeight }
+
+async function atualizarResumo() {
+  try {
+    resumo = await chamar('/api/resumo')
+    $('#ponto').classList.add('on')
+    desenharResumo()
+    if (config && !alterado && resumo.contas.map((c) => c.chave).join() !== assinaturaContas) desenharContas()
+  } catch {
+    $('#ponto').classList.remove('on')
+  }
+}
+
+$('#btnPausar').addEventListener('click', (ev) => acao(resumo?.pausado ? 'voltar' : 'pausar', {}, ev.target))
+$('#btnVerificar').addEventListener('click', (ev) => acao('verificar', {}, ev.target))
+$('#btnTesteOff').addEventListener('click', (ev) => {
+  if (confirm('A partir de agora o robô responde e manda DM de verdade. Continuar?')) acao('modoTeste', { ligado: false }, ev.target)
+})
+$('#btnTesteOn').addEventListener('click', (ev) => acao('modoTeste', { ligado: true }, ev.target))
+$('#btnLimparFila').addEventListener('click', (ev) => { if (confirm('Tirar todos da fila sem responder?')) acao('limparFila', {}, ev.target) })
+$$('[data-recuperar]').forEach((b) => b.addEventListener('click', () => {
+  if (alterado) return toast('Salve as alterações antes de recuperar', true)
+  const rot = b.textContent
+  if (confirm(`Responder os comentários das últimas ${rot} que ficaram sem resposta?`)) acao('recuperar', { horas: Number(b.dataset.recuperar) }, b)
+}))
+$('#btnSimular').addEventListener('click', async (ev) => {
+  const r = await acao('simular', { texto: $('#simTexto').value, chave: $('#simConta').value }, ev.target)
+  if (!r) return
+  $('#simResultado').innerHTML = r.regra
+    ? `<div class="bolha"><small>Palavra-chave: ${esc(r.regra)} · resposta no comentário</small>${esc(r.comentario)}</div><div class="bolha dm"><small>DM</small>${esc(r.dm)}</div>`
+    : '<div class="alerta">Nenhuma palavra-chave encontrada: o robô ignora esse comentário.</div>'
+})
+$('#btnAtualizar').addEventListener('click', (ev) => acao('atualizar', {}, ev.target))
+
+$('#btnSalvar').addEventListener('click', async (ev) => {
+  ev.target.disabled = true
+  try {
+    await chamar('/api/config', config)
+    config = await chamar('/api/config')
+    marcar(false)
+    preencherCampos(); desenharRegras(); desenharContas()
+    toast('Salvo!')
+    await atualizarResumo()
+  } catch (e) {
+    toast(e.message, true)
+  } finally {
+    ev.target.disabled = false
+  }
+})
+
+window.addEventListener('beforeunload', (ev) => { if (alterado) { ev.preventDefault(); ev.returnValue = '' } })
+
+;(async () => {
+  config = await chamar('/api/config')
+  preencherCampos()
+  desenharRegras()
+  await atualizarResumo()
+  desenharContas()
+  setInterval(atualizarResumo, 4000)
+})()
+</script>
+</body>
+</html>
