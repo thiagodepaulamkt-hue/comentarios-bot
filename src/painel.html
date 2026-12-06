@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3b4fd8">
 <title>Robô de Comentários</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
+<link rel="apple-touch-icon" href="/icone-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Comentários">
 <style>
   :root {
     --bg: #f4f5f8; --card: #fff; --txt: #1c1f2a; --sub: #5e6475; --linha: #e1e4ec;
@@ -105,6 +109,11 @@
 <main>
 <!-- ============================================================ INÍCIO -->
 <section id="inicio" class="ativo">
+  <div class="card" id="cardInstalar" hidden>
+    <h2>Instalar como app</h2>
+    <p class="sub">Coloca o ícone "Comentários" na tela inicial. Ele abre em tela cheia, separado do robô de achadinhos.</p>
+    <button class="btn primario" id="btnInstalar">Instalar app</button>
+  </div>
   <div class="card teste" id="cardTeste" hidden>
     <strong>🧪 Modo teste ligado</strong>
     <p>Nada é enviado de verdade. O robô só mostra no histórico o que responderia. Quando estiver tudo certo, desligue.</p>
@@ -535,6 +544,22 @@ $('#btnSalvar').addEventListener('click', async (ev) => {
 })
 
 window.addEventListener('beforeunload', (ev) => { if (alterado) { ev.preventDefault(); ev.returnValue = '' } })
+
+// modo app: permite "Instalar app" no Chrome (ícone próprio na tela inicial)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+let pedidoInstalar = null
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault()
+  pedidoInstalar = ev
+  $('#cardInstalar').hidden = false
+})
+window.addEventListener('appinstalled', () => { $('#cardInstalar').hidden = true; toast('App instalado! Procure o ícone "Comentários" na tela inicial.') })
+$('#btnInstalar').addEventListener('click', async () => {
+  if (!pedidoInstalar) return
+  pedidoInstalar.prompt()
+  await pedidoInstalar.userChoice
+  pedidoInstalar = null
+})
 
 ;(async () => {
   config = await chamar('/api/config')

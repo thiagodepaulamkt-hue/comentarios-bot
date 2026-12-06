@@ -26,7 +26,8 @@ Responde sozinho aos comentários dos seus Instagrams e páginas do Facebook que
    ```bash
    curl -fsSL https://raw.githubusercontent.com/thiagodepaulamkt-hue/comentarios-bot/main/instalar.sh | bash
    ```
-3. O painel abre em `http://localhost:8081`. Salve nos favoritos.
+3. O painel abre em `http://localhost:8081`.
+4. **Vire app:** no Chrome, toque em **Instalar app** (aparece no topo do painel) ou em **⋮ → Instalar app / Adicionar à tela inicial**. Aparece o ícone **Comentários** na tela inicial, que abre em tela cheia, separado do robô de achadinhos. Se o robô estiver desligado, o app avisa para abrir o Termux.
 
 Ele liga sozinho, em segundo plano, toda vez que o Termux abre. Funciona junto com o robô de achadinhos (que usa a porta 8080).
 

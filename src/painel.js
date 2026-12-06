@@ -66,6 +66,12 @@ export function iniciarPainel(api, aoAbrir) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
         return res.end(fs.readFileSync(HTML))
       }
+      // arquivos do "app" (ícone na tela inicial)
+      const ARQUIVO_APP = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/icone-192.png': 'image/png', '/icone-512.png': 'image/png' }
+      if (req.method === 'GET' && ARQUIVO_APP[url.pathname]) {
+        res.writeHead(200, { 'Content-Type': ARQUIVO_APP[url.pathname], 'Cache-Control': url.pathname.endsWith('.png') ? 'max-age=86400' : 'no-cache' })
+        return res.end(fs.readFileSync(path.join(RAIZ, 'src', url.pathname.slice(1))))
+      }
       if (req.method === 'GET' && url.pathname === '/api/resumo') return json(res, 200, api.resumo())
       if (req.method === 'GET' && url.pathname === '/api/config') return json(res, 200, lerConfigBruta())
 
