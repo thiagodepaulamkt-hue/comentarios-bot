@@ -5,9 +5,12 @@ import { carregarConfig, recarregarConfig, lerConfigBruta, salvarConfigBruta, cf
 import { carregarEstado, getEstado, getContas, getConexao, salvarContas, salvarEstado, limparVelhos, diaDe } from './estado.js'
 import { conectar } from './meta.js'
 import { varrer, sincronizarContas, contasAtivas } from './coletor.js'
-import { passoFila, ordenarFila, enviosUltimaHora } from './fila.js'
+import { passoFila, ordenarFila, enviosUltimaHora, linkDaDM } from './fila.js'
 import { acharRegra, sortear, preencher, montarDM } from './regras.js'
 import { iniciarPainel } from './painel.js'
+import { spawn } from 'node:child_process'
+import path from 'node:path'
+import { RAIZ } from './config.js'
 
 const logs = []
 function log(msg) {
@@ -150,7 +153,7 @@ const api = {
     const regra = acharRegra(cfg.regras, texto)
     if (!regra) return { regra: null }
     const conta = getContas().find((c) => c.chave === chave)
-    const dados = { nome: conta?.plataforma === 'facebook' ? 'Maria' : 'maria.silva', link: cfg.contas[chave]?.link || 'https://sua-pagina-de-vendas.com' }
+    const dados = { nome: conta?.plataforma === 'facebook' ? 'Maria' : 'maria.silva', link: linkDaDM(regra, chave) || '(sem link: coloque o link desta palavra-chave)' }
     return {
       regra: regra.nome,
       comentario: preencher(sortear(regra.respostasComentario, -1).texto, dados),
@@ -171,6 +174,10 @@ iniciarPainel(api, () => {
   setInterval(() => void cicloVarredura(), 5000)
   void cicloVarredura()
   void loopFila()
+  // No Windows, o Comentarios.bat pede para abrir o painel numa janela própria quando o robô liga.
+  if (process.platform === 'win32' && process.env.ABRIR_PAINEL === '1') {
+    spawn('cmd.exe', ['/c', path.join(RAIZ, 'windows', 'abrir-painel.bat')], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+  }
 })
 
 process.on('unhandledRejection', (e) => log('❌ ' + (e?.message || e)))

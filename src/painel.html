@@ -79,11 +79,19 @@
   .conta .nome { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .conta .nome span.rede { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; color: #fff; }
   .rede.instagram { background: #c13584; } .rede.facebook { background: #1877f2; }
-  .regra { border: 1px solid var(--linha); border-radius: 12px; padding: 12px; margin-top: 12px; }
-  .regra .cab { display: flex; gap: 8px; align-items: center; }
-  .regra .cab input[type=text] { font-weight: 600; }
-  .regra .cab .ordem { display: flex; gap: 4px; }
-  .regra.desligada { opacity: .6; }
+  .regra { border: 1px solid var(--linha); border-radius: 12px; margin-top: 10px; overflow: hidden; }
+  .regra > summary { list-style: none; cursor: pointer; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+  .regra > summary::-webkit-details-marker { display: none; }
+  .regra > summary .titulo { font-weight: 700; }
+  .regra > summary .seta { color: var(--sub); transition: transform .15s; }
+  .regra[open] > summary .seta { transform: rotate(90deg); }
+  .regra > summary .resumo { grid-column: 1 / -1; font-size: 13px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 4px; }
+  .regra > summary .chip { background: var(--cor-claro); color: var(--cor); padding: 1px 8px; border-radius: 99px; }
+  .regra > summary .lnk { grid-column: 1 / -1; font-size: 13px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .regra > summary .lnk.falta { color: var(--vermelho); }
+  .regra .corpo { padding: 0 12px 12px; border-top: 1px solid var(--linha); }
+  .regra .ordem { display: flex; gap: 6px; margin-top: 12px; }
+  .regra.desligada > summary { opacity: .55; }
   .logs { font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; background: #0d0f14; color: #c9d1ff; border-radius: 10px; padding: 10px; height: 55vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
   .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1c1f2a; color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px; max-width: 92vw; z-index: 9; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.mostrar { opacity: 1; }
@@ -175,7 +183,8 @@
     <ul class="sub" style="padding-left:18px;margin:8px 0">
       <li><b>Uma mensagem por bloco</b>: deixe uma <b>linha em branco</b> entre uma mensagem e outra.</li>
       <li><code>{nome}</code> vira o nome da pessoa (no Instagram, o @ dela sem o @).</li>
-      <li><code>{link}</code> vira o link da conta. Se a DM não tiver <code>{link}</code>, o link vai no final dela.</li>
+      <li><b>Cada palavra-chave tem o seu link de vendas</b>, que vai em toda DM dela. <code>{link}</code> mostra onde ele entra; se a DM não tiver <code>{link}</code>, o link vai no final.</li>
+      <li>Toque numa palavra-chave para abrir e editar.</li>
       <li>Vale a primeira palavra-chave da lista que aparecer no comentário. Use as setas para mudar a ordem.</li>
       <li>Acento e maiúscula não importam ("preco" pega "Preço").</li>
     </ul>
@@ -352,36 +361,49 @@ $$('[data-ver]').forEach((b) => b.addEventListener('click', () => {
 }))
 
 // ------------------------------------------------------------ palavras-chave
+const abertas = new Set() // quais palavras-chave estão abertas (continuam abertas ao redesenhar)
 function desenharRegras() {
   const caixa = $('#regras')
   caixa.innerHTML = ''
   config.regras ||= []
+  const resumoHTML = (r) => `
+      <span class="titulo">${r.ativo === false ? '⏸️ ' : ''}${esc(r.nome || 'Sem nome')}</span><span class="seta">›</span>
+      <span class="resumo">${(r.palavras || []).length ? r.palavras.map((p) => `<span class="chip">${esc(p)}</span>`).join('') : '<span>sem palavras ainda</span>'}</span>
+      <span class="lnk ${r.link ? '' : 'falta'}">🔗 ${r.link ? esc(r.link) : 'sem link próprio (usa o link padrão da conta)'}</span>
+      <span class="resumo">${(r.respostasComentario || []).length} resposta(s) · ${(r.respostasDM || []).length} DM(s)</span>`
   config.regras.forEach((r, i) => {
-    const d = document.createElement('div')
+    const d = document.createElement('details')
     d.className = 'regra' + (r.ativo === false ? ' desligada' : '')
+    if (abertas.has(r)) d.open = true
+    d.addEventListener('toggle', () => { d.open ? abertas.add(r) : abertas.delete(r) })
     d.innerHTML = `
-      <div class="cab">
-        <input type="text" data-campo="nome" value="${esc(r.nome)}" aria-label="nome">
-        <div class="ordem">
-          <button class="btn pequeno" data-mover="-1" ${i === 0 ? 'disabled' : ''} aria-label="subir">↑</button>
-          <button class="btn pequeno" data-mover="1" ${i === config.regras.length - 1 ? 'disabled' : ''} aria-label="descer">↓</button>
-        </div>
-      </div>
+      <summary>${resumoHTML(r)}</summary>
+      <div class="corpo">
+      <label>Nome (só para você se organizar)</label>
+      <input type="text" data-campo="nome" value="${esc(r.nome)}">
       <label class="check"><input type="checkbox" data-campo="ativo" ${r.ativo === false ? '' : 'checked'}> Ligada</label>
       <label>Palavras-chave<span class="ajuda">Separe por vírgula. Ex.: preço, valor, quanto custa</span></label>
       <input type="text" data-campo="palavras" value="${esc((r.palavras || []).join(', '))}">
+      <label>Link da página de vendas<span class="ajuda">Vai em toda DM desta palavra-chave.</span></label>
+      <input type="url" data-campo="link" value="${esc(r.link || '')}" placeholder="https://...">
       <label>Respostas no comentário (${(r.respostasComentario || []).length})<span class="ajuda">Uma linha em branco entre cada mensagem.</span></label>
       <textarea data-campo="respostasComentario">${esc(msgsParaTexto(r.respostasComentario))}</textarea>
-      <label>Mensagens da DM (${(r.respostasDM || []).length})<span class="ajuda">O link da conta vai junto em toda DM.</span></label>
+      <label>Mensagens da DM (${(r.respostasDM || []).length})<span class="ajuda">O link acima vai junto em toda DM.</span></label>
       <textarea data-campo="respostasDM">${esc(msgsParaTexto(r.respostasDM))}</textarea>
-      <button class="btn perigo" data-apagar>Apagar esta palavra-chave</button>`
+      <div class="ordem">
+        <button class="btn pequeno" data-mover="-1" ${i === 0 ? 'disabled' : ''}>↑ Subir</button>
+        <button class="btn pequeno" data-mover="1" ${i === config.regras.length - 1 ? 'disabled' : ''}>↓ Descer</button>
+      </div>
+      <button class="btn perigo" data-apagar>Apagar esta palavra-chave</button>
+      </div>`
     d.addEventListener('input', (ev) => {
       const campo = ev.target.dataset.campo
       if (!campo) return
       if (campo === 'ativo') { r.ativo = ev.target.checked; d.classList.toggle('desligada', !r.ativo) }
       else if (campo === 'palavras') r.palavras = ev.target.value.split(',').map((s) => s.trim()).filter(Boolean)
-      else if (campo === 'nome') r.nome = ev.target.value
+      else if (campo === 'nome' || campo === 'link') r[campo] = ev.target.value.trim()
       else r[campo] = textoParaMsgs(ev.target.value)
+      d.querySelector('summary').innerHTML = resumoHTML(r)
       marcar(true)
     })
     d.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
@@ -399,7 +421,9 @@ function desenharRegras() {
 }
 
 $('#btnNovaRegra').addEventListener('click', () => {
-  config.regras.push({ nome: 'Nova palavra-chave', ativo: true, palavras: [], respostasComentario: [], respostasDM: [] })
+  const nova = { nome: 'Nova palavra-chave', ativo: true, palavras: [], link: '', respostasComentario: [], respostasDM: [] }
+  config.regras.push(nova)
+  abertas.add(nova)
   desenharRegras(); marcar(true)
   $('#regras').lastElementChild.scrollIntoView({ behavior: 'smooth' })
 })
@@ -419,7 +443,7 @@ function desenharContas() {
     d.innerHTML = `
       <div class="nome"><span class="rede ${c.plataforma}">${c.plataforma === 'instagram' ? 'Instagram' : 'Facebook'}</span> ${esc(c.nome)}</div>
       <label class="check"><input type="checkbox" data-c="ativo" ${cc.ativo ? 'checked' : ''}> Responder os comentários desta conta</label>
-      <label>Link da página de vendas<span class="ajuda">Vai em toda DM desta conta.</span></label>
+      <label>Link padrão (opcional)<span class="ajuda">Só vai na DM quando a palavra-chave não tiver link próprio.</span></label>
       <input type="url" data-c="link" value="${esc(cc.link)}" placeholder="https://...">`
     d.addEventListener('input', (ev) => {
       const campo = ev.target.dataset.c

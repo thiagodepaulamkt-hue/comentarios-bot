@@ -8,6 +8,9 @@ import { contasAtivas, tratarErroConta } from './coletor.js'
 // A Meta só aceita a DM a partir do comentário até 7 dias depois; 1 hora de folga.
 export const prazoDM = (item) => item.criado + 7 * DIA - HORA
 
+/** Link da DM: o da palavra-chave; se ela não tiver, o link padrão da conta. */
+export const linkDaDM = (regra, chave) => regra.link || cfg.contas[chave]?.link || ''
+
 const curto = (s, n = 60) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 const aleatorio = (a, b) => a + Math.random() * (b - a)
 
@@ -111,7 +114,7 @@ async function processar(item, conta, log) {
     log(`↩️  ${conta.nome}: tirei da fila o comentário de ${item.nome || 'alguém'} (a palavra-chave foi apagada ou desligada).`)
     return salvarEstado()
   }
-  const dados = { nome: item.nome, link: cfg.contas[item.chave]?.link || '' }
+  const dados = { nome: item.nome, link: linkDaDM(regra, item.chave) }
 
   if (cfg.modoTeste) {
     const c = escolherMsg(regra, 'c', dados)
@@ -149,6 +152,9 @@ async function processar(item, conta, log) {
     } else if (cfg.dmMesmaPessoaHoras && item.deId && Date.now() - ultimaDM < cfg.dmMesmaPessoaHoras * HORA) {
       item.feitoDM = true
       item.statusDM = `já recebeu DM nas últimas ${cfg.dmMesmaPessoaHoras}h`
+    } else if (!dados.link) { // toda DM leva link: sem link, não manda
+      item.feitoDM = true
+      item.statusDM = `sem link: coloque o link em "${regra.nome}" (aba Respostas)`
     } else {
       const msg = escolherMsg(regra, 'd', dados)
       try {

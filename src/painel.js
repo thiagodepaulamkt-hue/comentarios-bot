@@ -24,32 +24,39 @@ function json(res, status, obj) {
   res.end(JSON.stringify(obj))
 }
 
-const BAIXAR = 'git fetch origin main || (sleep 5 && git fetch origin main) || (sleep 15 && git fetch origin main)'
-const SEM_INTERNET = /could not (connect|resolve)|failed to connect|timed out|network is unreachable|temporary failure in name resolution/i
+const SEM_INTERNET = /could not (connect|resolve)|failed to connect|timed out|network is unreachable|temporary failure in name resolution|unable to access/i
+const pausa = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+const git = (args) => execSync(`git ${args}`, { cwd: RAIZ, encoding: 'utf8', timeout: 2 * 60 * 1000, stdio: 'pipe', windowsHide: true })
 
 function explicarFalha(api, e) {
   const detalhe = String(e.stderr || e.stdout || e.message).trim().split('\n').slice(-4).join(' | ')
   api.log('❌ Falha ao atualizar: ' + detalhe)
   if (SEM_INTERNET.test(detalhe)) {
-    return 'O Termux está sem internet agora (não alcançou o GitHub). Nada foi alterado. Se estiver no 4G: Configurações → Apps → Termux → Dados móveis → libere "Dados em segundo plano" e "Uso irrestrito de dados". Depois tente de novo.'
+    return 'Sem internet agora (não alcançou o GitHub). Nada foi alterado. Confira a conexão e tente de novo.'
   }
   return 'Falha ao atualizar: ' + detalhe
 }
 
 function atualizarRobo(api) {
   api.log('⬇️  Atualizando o robô...')
-  // Iguala o código ao do GitHub. config.json e dados/ não são controlados pelo git, então ficam intactos.
+  // Iguala o código ao do GitHub. config.json, dados/ e node/ não são controlados pelo git, então ficam intactos.
+  // Funciona igual no celular (Termux) e no Windows. A internet oscila: tenta baixar 3 vezes antes de desistir.
   let saida
   try {
-    // a internet do celular oscila (ex.: troca Wi-Fi/4G): tenta baixar 3 vezes antes de desistir
-    saida = execSync(`(${BAIXAR}) && git reset --hard origin/main`, { cwd: RAIZ, encoding: 'utf8', timeout: 5 * 60 * 1000, stdio: 'pipe' })
+    let erro = null
+    for (const espera of [0, 5000, 15000]) {
+      if (espera) pausa(espera)
+      try { git('fetch origin main'); erro = null; break } catch (e) { erro = e }
+    }
+    if (erro) throw erro
+    saida = git('reset --hard origin/main')
   } catch (e) {
     throw new Error(explicarFalha(api, e))
   }
   api.log(saida.trim().split('\n').slice(-3).join(' | '))
   api.log('🔄 Reiniciando com a versão nova...')
   salvarEstado(true)
-  setTimeout(() => process.exit(0), 1500) // o iniciar.sh liga de novo
+  setTimeout(() => process.exit(0), 1500) // o iniciar.sh / Comentarios.bat liga de novo
 }
 
 /** aoAbrir só roda quando a porta abriu: se o robô já estiver ligado em outra sessão, este sai (código 3) e não responde em dobro. */

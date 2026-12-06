@@ -37,7 +37,6 @@ export function normalizar(bruta) {
     c.ativo = !!c.ativo
     c.link = String(c.link || '').trim()
     if (c.link && !/^https?:\/\/\S+$/.test(c.link)) throw new Error(`O link de ${c.nome} precisa começar com https://`)
-    if (c.ativo && !c.link) throw new Error(`Coloque o link da página de vendas de ${c.nome} antes de ligar essa conta`)
   }
 
   cfg.regras = (cfg.regras || []).map((r, i) => ({
@@ -45,14 +44,23 @@ export function normalizar(bruta) {
     nome: String(r.nome || '').trim() || `Palavra-chave ${i + 1}`,
     ativo: r.ativo ?? true,
     palavras: lista(r.palavras),
+    link: String(r.link || '').trim(), // link de vendas desta palavra-chave (vai na DM)
     respostasComentario: (r.respostasComentario || []).map((s) => String(s).trim()).filter(Boolean),
     respostasDM: (r.respostasDM || []).map((s) => String(s).trim()).filter(Boolean),
   }))
   for (const r of cfg.regras) {
+    if (r.link && !/^https?:\/\/\S+$/.test(r.link)) throw new Error(`"${r.nome}": o link precisa começar com https://`)
     if (!r.ativo) continue
     if (!r.palavras.length) throw new Error(`"${r.nome}": coloque pelo menos uma palavra-chave`)
     if (!r.respostasComentario.length) throw new Error(`"${r.nome}": coloque pelo menos uma resposta para o comentário`)
     if (!r.respostasDM.length) throw new Error(`"${r.nome}": coloque pelo menos uma mensagem para a DM`)
+  }
+  // Toda DM leva um link: o da palavra-chave ou, se ela não tiver, o link padrão da conta.
+  const semLink = cfg.regras.filter((r) => r.ativo && !r.link)
+  for (const c of Object.values(cfg.contas)) {
+    if (c.ativo && !c.link && semLink.length) {
+      throw new Error(`"${semLink[0].nome}" está sem link. Coloque o link nessa palavra-chave, ou um link padrão em ${c.nome} (aba Contas).`)
+    }
   }
 
   cfg.verificarACadaMinutos = numero(cfg.verificarACadaMinutos, 3, 1, 60)

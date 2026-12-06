@@ -170,6 +170,29 @@ test('modo teste não envia nada e guarda como simulado', async () => {
   cfg.modoTeste = false
 })
 
+test('link da palavra-chave vai na DM no lugar do link da conta', async () => {
+  const quero = cfg.regras.find((r) => r.id === 'quero')
+  quero.link = 'https://loja.com/oferta-quero'
+  igComentarios = [...igComentarios, { id: 'c9', text: 'eu quero!', timestamp: iso(Date.now()), username: 'rita', from: { id: 'u9', username: 'rita' } }]
+  await varrer({ log })
+  await esvaziarFila()
+  const dm = enviados.find((e) => e.caminho === 'p1/messages' && JSON.parse(e.recipient).comment_id === 'c9')
+  const texto = JSON.parse(dm.message).text
+  assert.ok(texto.includes('https://loja.com/oferta-quero'))
+  assert.ok(!texto.includes(LINK_IG))
+})
+
+test('validação: conta sem link padrão só pode ligar se toda palavra-chave tiver link', async () => {
+  const { normalizar } = await importar('config.js')
+  const base = JSON.parse(fs.readFileSync(path.join(TMP, 'config.example.json'), 'utf8'))
+  base.contas = { 'ig:1': { nome: '@loja', ativo: true, link: '' } }
+  assert.throws(() => normalizar(base), /sem link/)
+  for (const r of base.regras) r.link = 'https://loja.com/' + r.id
+  assert.doesNotThrow(() => normalizar(base))
+  base.regras[0].link = 'loja.com'
+  assert.throws(() => normalizar(base), /https/)
+})
+
 test.after(() => {
   salvarEstado(true) // cancela a gravação agendada antes de apagar a pasta
   fs.rmSync(TMP, { recursive: true, force: true })

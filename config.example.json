@@ -11,7 +11,13 @@
       "id": "preco",
       "nome": "Preço",
       "ativo": true,
-      "palavras": ["preço", "valor", "quanto", "quanto custa"],
+      "palavras": [
+        "preço",
+        "valor",
+        "quanto",
+        "quanto custa"
+      ],
+      "link": "",
       "respostasComentario": [
         "Oi {nome}! Te mandei os detalhes no direct 💌",
         "{nome}, acabei de te chamar no privado com todas as informações!",
@@ -27,7 +33,14 @@
       "id": "quero",
       "nome": "Quero",
       "ativo": true,
-      "palavras": ["quero", "eu quero", "link", "como compro", "onde compro"],
+      "palavras": [
+        "quero",
+        "eu quero",
+        "link",
+        "como compro",
+        "onde compro"
+      ],
+      "link": "",
       "respostasComentario": [
         "Te enviei o link no direct, {nome}! 🙌",
         "Chamei você no privado, {nome}!",
@@ -43,7 +56,10 @@
   "verificarACadaMinutos": 3,
   "postsVerificados": 15,
   "incluirAnunciosFacebook": true,
-  "intervaloEntreRespostasSegundos": [20, 50],
+  "intervaloEntreRespostasSegundos": [
+    20,
+    50
+  ],
   "maxRespostasPorHoraPorConta": 40,
   "dmMesmaPessoaHoras": 24,
   "fusoHorario": "America/Sao_Paulo"

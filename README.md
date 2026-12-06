@@ -19,6 +19,20 @@ Responde sozinho aos comentários dos seus Instagrams e páginas do Facebook que
 
 ---
 
+## Instalação no notebook (Windows)
+
+1. Precisa do **Git** (https://git-scm.com/download/win).
+2. Abra o **PowerShell**, cole e aperte Enter:
+   ```powershell
+   irm https://raw.githubusercontent.com/thiagodepaulamkt-hue/comentarios-bot/main/instalar-windows.ps1 | iex
+   ```
+   Instala em `C:\Users\<você>\comentarios-bot`, com o Node.js dentro da pasta (não instala nada no Windows).
+3. Aparece o atalho **Comentários** na área de trabalho. Ele abre o painel numa janela própria.
+4. O robô liga sozinho (sem janela) quando o Windows inicia. Para desligar de vez: `windows\desligar.bat`.
+
+Com o notebook dormindo, o robô para. Quando o notebook acorda, ele volta e pega o que chegou nesse tempo.
+**Use em um aparelho só** (notebook *ou* celular), senão cada comentário recebe duas respostas.
+
 ## Instalação (no celular)
 
 1. Termux pelo **F-Droid** (se já tem o robô de achadinhos, pule).
